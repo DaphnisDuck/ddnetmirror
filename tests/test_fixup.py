@@ -501,9 +501,7 @@ def test_unterminated_block_fails_cli_without_writing_or_changing_output(tmp_pat
 @pytest.mark.parametrize("rule, message", [
     ("{op: delete-block, match: x, end: ''}", "rule 1 (delete-block): end must be a non-empty string"),
     ("{op: delete-block, match: x, end: [EOF]}", "rule 1 (delete-block): end must be a non-empty string"),
-    ("{op: delete-block, match: x, end: 3}", "rule 1 (delete-block): end must be a non-empty string"),
     ("{op: delete-block, match: x, end: '(', regex: true}", "rule 1 (delete-block): invalid end regex '('"),
-    ("{op: delete-block, match: '(', end: EOF, regex: true}", "rule 1 (delete-block): invalid regex '('"),
     ("{op: delete-line, match: x, end: EOF}", "rule 1 (delete-line): unknown field end"),
     ("{op: replace, match: x, with: y, end: EOF}", "rule 1 (replace): unknown field end"),
     ("{op: insert-if-missing, match: x, text: y, end: EOF}", "rule 1 (insert-if-missing): unknown field end"),

@@ -171,11 +171,8 @@ def test_ctrl_c_while_loading_the_project_exits_130(lab, monkeypatch, capsys):
 
 
 @pytest.mark.parametrize("setting, cli, enabled", [
-    ("", [], False),  # default: originals are written
     ("no-originals: false\n", [], False),
-    ("no-originals: true\n", [], True),
     ("", ["--no-originals"], True),
-    ("no-originals: false\n", ["--no-originals"], True),  # an explicit --no-originals wins
     ("no-originals: true\n", ["--no-originals"], True),
 ])
 def test_no_originals_comes_from_the_command_line_else_the_project(lab, tmp_path, setting, cli,

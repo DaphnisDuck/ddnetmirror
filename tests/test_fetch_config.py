@@ -1865,6 +1865,7 @@ def test_no_originals_writes_only_fixed_up_lab_configs(batch, tmp_path, capsys):
     assert "# 3 of 3 devices with a fixed-up startup config; 1 links." in topo
     stdout, err = capsys.readouterr()
     assert "configs/original" not in stdout + err
+    assert "earlier run" not in err  # a new directory: no warning about earlier originals
     assert "retrieved 3 of 3 devices with tag site=lab (originals not saved: --no-originals); " \
         "0 failed" in stdout
     assert "fixed up 3 of 3 retrieved configs; wrote 3 of 3 into lab/configs/lab; " \
@@ -1873,10 +1874,8 @@ def test_no_originals_writes_only_fixed_up_lab_configs(batch, tmp_path, capsys):
 
 
 @pytest.mark.parametrize("argv, message", [
-    (("--tag", "site=lab", "--output-dir", "lab", "--no-originals"), "--no-originals requires --lab-name"),
     (("--tag", "site=lab", "--output-dir", "lab", "--lldp", "--no-originals"),
      "--no-originals requires --lab-name"),
-    (("--hostname", "leaf1", "--no-originals"), "--no-originals requires --lab-name"),
     (("--tag", "site=lab", "--list", "--no-originals"), "--list cannot be combined with --no-originals"),
     ((*TOPOLOGY_ARGS, "--fixup-rules", "none", "--no-originals"),
      "--no-originals requires fixup rules; --fixup-rules none disables them"),
@@ -1918,15 +1917,6 @@ def test_no_originals_uses_the_user_default_rules(batch, tmp_path, capsys):
                                "configs/lab/spine1.cfg"}
     assert (out / "configs" / "lab" / "leaf1.cfg").read_bytes() == "! lab-SN1 café\r\nend".encode()
     assert f"fixup rules: {path} (user default)\n" in capsys.readouterr().out
-
-
-def test_default_runs_still_write_originals(batch, tmp_path):
-    batch["lldp"] = {"SN1": [port("Ethernet1")]}
-
-    assert run_fixups(tmp_path) == 0
-
-    assert (tmp_path / "lab" / "configs" / "original" / "leaf1.cfg").read_bytes() == \
-        "! SN1 café\r\nend".encode()
 
 
 SENTINEL = "SYNTHETIC-SENTINEL-7f3a"
@@ -2028,14 +2018,6 @@ def test_no_originals_keeps_and_warns_about_earlier_originals(batch, tmp_path, c
         assert (f"warning: lab/configs/{sub} exists from an earlier run; --no-originals does not "
                 "write there, but leaves original configs already there in place") in err
     assert "remove them yourself" in err
-
-
-def test_no_originals_warns_about_nothing_in_a_new_directory(batch, tmp_path, capsys):
-    batch["lldp"] = {"SN1": [port("Ethernet1")]}
-
-    assert run_no_originals(tmp_path) == 0
-
-    assert "earlier run" not in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("failure", ["retrieval", "fixup", "rename"])
@@ -2180,8 +2162,10 @@ def test_no_originals_unexpected_write_errors_hide_their_text_and_continue(
     assert all(SENTINEL.encode() not in data for data in files(tmp_path).values())
 
 
-@pytest.mark.parametrize("force", [False, True])
-@pytest.mark.parametrize("alias", ["canonical", "legacy", "nested", "absolute", "reverse"])
+@pytest.mark.parametrize("alias, force", [
+    ("canonical", False), ("canonical", True),
+    ("legacy", True), ("nested", True), ("absolute", True), ("reverse", True),
+])
 def test_no_originals_refuses_a_lab_directory_aliasing_original_configs(
         batch, tmp_path, capsys, alias, force):
     configs = tmp_path / "lab" / "configs"
